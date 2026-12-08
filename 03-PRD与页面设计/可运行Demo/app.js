@@ -98,8 +98,8 @@ function filterForm() {
   return `<form class="card filters" id="filters" novalidate>
     <div class="section-head"><h2>活动筛选</h2>${zone}</div>
     <div class="filter-grid">
-      <div class="span-2">${field("活动编号", "filter-id", values.id, { placeholder: "如 ACT-001", data: 'data-filter="id"' })}</div>
-      <div class="span-2">${field("活动名称", "filter-name", values.name, { placeholder: "输入名称关键词", data: 'data-filter="name"' })}</div>
+      <div class="span-2">${field("活动编号", "filter-id", values.id, { placeholder: "输入编号片段，如 001", data: 'data-filter="id"' })}</div>
+      <div class="span-2">${field("活动名称", "filter-name", values.name, { placeholder: "输入名称片段，如“咖啡”", data: 'data-filter="name"' })}</div>
       <div class="field span-2"><label for="filter-status">活动状态</label><select id="filter-status" name="status" data-filter="status">
         <option value="">全部</option>${Object.entries(STATUS).map(([id, text]) => `<option value="${id}"${id === values.status ? " selected" : ""}>${text}</option>`).join("")}
       </select></div>
@@ -118,7 +118,7 @@ function listRow(activity) {
     <td><time>${displayTime(activity.start)}</time></td><td><time>${displayTime(activity.end)}</time></td>
     <td><div class="actions row-actions">${button("详情", "detail", "link", idAttr(id))}
       ${status === "pending" ? button("编辑", "edit", "link", idAttr(id)) : ""}
-      ${status !== "ended" ? `<details class="more"><summary>更多</summary>${button("提前结束", "end", "link destructive", idAttr(id))}</details>` : ""}
+      ${status !== "ended" ? `<details class="more"><summary class="link">更多</summary>${button("提前结束", "end", "link destructive", idAttr(id))}</details>` : ""}
     </div></td></tr><tr class="activity-body"><td colspan="6">
     <div class="inline-products">${productTable(activity.items, true)}</div>
     <details class="condition-toggle" data-activity="${esc(id)}"${state.expanded.has(id) ? " open" : ""}>
@@ -872,6 +872,34 @@ document.addEventListener("click", event => {
   if (trigger && !trigger.disabled) actions[trigger.dataset.action]?.(trigger);
 });
 
+function validProductInput(key, value) {
+  if (key === "price") return value === "" || /^\d+(?:\.\d{0,2})?$/.test(value);
+  return /^\d*$/.test(value);
+}
+
+function checkProductInsertion(event) {
+  const input = event.target;
+  if (input.dataset?.item === undefined || event.isComposing) return;
+  if (event.type === "beforeinput" && event.inputType !== "insertText") return;
+  const text = event.clipboardData?.getData("text/plain") ?? event.data;
+  if (typeof text !== "string") return;
+  const next = input.value.slice(0, input.selectionStart) + text + input.value.slice(input.selectionEnd);
+  if (!validProductInput(input.dataset.key, next)) event.preventDefault();
+}
+
+function updateProductInput(input) {
+  const { item, key } = input.dataset;
+  const product = state.draft.items[item];
+  if (validProductInput(key, input.value)) product[key] = input.value;
+  else input.value = product[key];
+}
+
+document.addEventListener("beforeinput", checkProductInsertion);
+document.addEventListener("paste", checkProductInsertion);
+document.addEventListener("compositionend", event => {
+  if (event.target.dataset.item !== undefined) updateProductInput(event.target);
+});
+
 document.addEventListener("input", event => {
   const input = event.target;
   const data = input.dataset;
@@ -881,8 +909,9 @@ document.addEventListener("input", event => {
   else if (data.conditionSearch !== undefined) showOptions(input);
   else if (data.value) {
     state.draft[data.value] = value;
-  } else if (data.item !== undefined) state.draft.items[data.item][data.key] = value;
-  else if (data.condition !== undefined) {
+  } else if (data.item !== undefined) {
+    if (!event.isComposing) updateProductInput(input);
+  } else if (data.condition !== undefined) {
     const condition = state.draft.conditions[data.condition];
     condition[data.key] = value;
     $("#preview-" + data.condition).textContent = preview(condition);

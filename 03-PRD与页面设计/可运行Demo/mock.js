@@ -56,8 +56,9 @@ function statusAt(activity, now) {
 }
 
 function matches(activity, filters, now) {
-  if (filters.id && activity.id !== filters.id) return false;
-  if (filters.name && !activity.name.toLowerCase().includes(filters.name.toLowerCase())) return false;
+  for (const key of ["id", "name"]) {
+    if (filters[key] && !activity[key].toLowerCase().includes(filters[key].toLowerCase())) return false;
+  }
   if (filters.status && statusAt(activity, now) !== filters.status) return false;
   for (const field of ["start", "end"]) {
     if (filters[field + "From"] && activity[field] < filters[field + "From"]) return false;

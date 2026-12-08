@@ -96,8 +96,10 @@ td { height: 44px; overflow-wrap: anywhere; }
 .inline-products table td { height: 44px; }
 .row-actions { gap: 8px; flex-wrap: wrap; }
 .condition-toggle { margin-top: 6px; }
-.condition-toggle summary, .more summary { color: var(--blue); cursor: pointer; font-weight: 600; font-size: 12px; width: fit-content; padding: 5px 3px; }
-.more .link { font-size: 12px; }
+.condition-toggle summary { color: var(--blue); cursor: pointer; font-weight: 600; font-size: 12px; width: fit-content; padding: 5px 3px; }
+.more > summary { list-style: none; cursor: pointer; width: fit-content; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > button { font-size: 12px; }
 .status { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 4px; white-space: nowrap; }
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status.pending { color: #1e49ab; background: #e8efff; }
