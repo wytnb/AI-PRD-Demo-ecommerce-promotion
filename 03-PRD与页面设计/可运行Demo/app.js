@@ -670,7 +670,10 @@ function publish() {
       showPublish();
       return;
     }
-    const id = "ACT-" + String(state.nextId++).padStart(3, "0");
+    let id;
+    do {
+      id = "ACT-" + String(state.nextId++).padStart(3, "0");
+    } while (record(id));
     state.records.push({ ...submittedActivity(request.config), id, published: state.now });
     if (consume("publish-lost")) {
       request.outcome = "created";
